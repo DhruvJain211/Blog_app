@@ -19,13 +19,14 @@ export class Service{
             return await this.databases.createDocument(
                 conf.appwriteDatabaseId,
                 conf.appwriteCollectionId,
-                slug,
+                ID.unique(),
                 {
                     title,
+                    slug,
                     content,
                     featuredImage,
                     status,
-                    // userId,
+                    userId,
                 }
             )
         } catch (error) {
@@ -83,16 +84,16 @@ export class Service{
 
     async getPosts(queries = [Query.equal("status", "active")]){
         try {
+            // If no queries provided, get all posts
+            const useQueries = queries && queries.length > 0 ? queries : undefined;
             return await this.databases.listDocuments(
                 conf.appwriteDatabaseId,
                 conf.appwriteCollectionId,
-                queries,
-                
-
+                useQueries,
             )
         } catch (error) {
             console.log("Appwrite serive :: getPosts :: error", error);
-            return false
+            return false;
         }
     }
 

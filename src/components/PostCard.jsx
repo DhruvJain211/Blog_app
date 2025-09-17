@@ -10,23 +10,19 @@ function PostCard({ $id, title, featuredImage }) {
     let mounted = true;
     setImgUrl(null);
 
+    console.log('PostCard: featuredImage for post', $id, ':', featuredImage);
     if (!featuredImage) return;
-    
     try {
-      // Use getFileView instead of getFilePreview to avoid transformation limits
-      const url = appwriteService.getFileView(featuredImage);
-      console.log("File view URL:", url);
-      
-      if (url) {
-        // Convert URL object to string
-        const urlString = url instanceof URL ? url.href : url;
-        console.log("Converted URL string:", urlString);
-        if (mounted) setImgUrl(urlString);
+      let url = appwriteService.getFileView(featuredImage);
+      console.log('PostCard: getFileView URL for post', $id, ':', url);
+      // Always convert to string if it's a URL object
+      if (url && typeof url !== 'string') {
+        url = url.toString();
       }
+      if (mounted && url) setImgUrl(url);
     } catch (error) {
       console.error("getFileView error:", error);
     }
-
     return () => { mounted = false; };
   }, [featuredImage]);
 

@@ -22,33 +22,50 @@ function PostForm({ post }) {
   const submit = async (data) => {
     setLoading(true)
     if (post) {
-      const file = data.image[0] ? await appwriteService.uploadFile(data.image[0]) : null
-
+      const file = data.image && data.image[0] ? await appwriteService.uploadFile(data.image[0]) : null;
       if (file) {
-        appwriteService.deleteFile(post.featuredImage)
+        appwriteService.deleteFile(post.featuredImage);
       }
-
       const dbPost = await appwriteService.updatePost(post.$id, {
         ...data,
         featuredImage: file ? file.$id : post.featuredImage,
-      })
-
+      });
       if (dbPost) {
-        navigate(`/post/${dbPost.$id}`)
+        navigate(`/post/${dbPost.$id}`);
       }
     } else {
-      const file = await appwriteService.uploadFile(data.image[0])
-
-      if (file) {
-        const fileId = file.$id
-        data.featuredImage = fileId
-        const dbPost = await appwriteService.createPost({ ...data, userId: userData.$id })
-        if (dbPost) {
-          navigate(`/post/${dbPost.$id}`)
-        }
+      let fileId = undefined;
+      if (data.image && data.image[0]) {
+        const file = await appwriteService.uploadFile(data.image[0]);
+        if (file) fileId = file.$id;
+      }
+      // Generate slug from title if not present
+      const slugTransform = (value) => {
+        if (value && typeof value === 'string')
+          return value
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-zA-Z\d\s]+/g, '-')
+            .replace(/\s/g, '-');
+        return '';
+      };
+      const slug = data.slug && data.slug.trim() !== '' ? data.slug : slugTransform(data.title);
+      console.log('Creating post with data:', { ...data, slug, featuredImage: fileId, userId: userData.$id });
+      const dbPost = await appwriteService.createPost({
+        ...data,
+        slug,
+        featuredImage: fileId,
+        userId: userData.$id,
+      });
+      console.log('createPost result:', dbPost);
+      if (dbPost && dbPost.$id) {
+        navigate(`/post/${dbPost.$id}`);
+      } else {
+        console.error('Failed to create post or missing $id:', dbPost);
+        alert('Failed to create post. Please check your connection and try again.');
       }
     }
-    setLoading(false)
+    setLoading(false);
   }
 
   const slugTransform = (value) => {
